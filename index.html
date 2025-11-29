@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>영어 시제 마스터 게임</title>
+    <style>
+        /* 🎨 CSS 스타일링 */
+        :root {
+            --main-bg-color: #f4f7f6;
+            --main-text-color: #333;
+            --container-bg-color: #fff;
+            --primary-color: #1e88e5;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            background: var(--main-bg-color); /* 기본 배경 */
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: var(--main-text-color);
+            padding-top: 50px;
+            transition: background 0.5s;
+            overflow-x: hidden;
+            /* 도트 그래픽 느낌을 위해 이미지 렌더링 설정 */
+            image-rendering: pixelated; 
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 700px;
+            position: relative;
+            z-index: 20; /* UI는 20 (오브제 위) */
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+
+        /* --- 상태 및 공통 UI --- */
+        .status {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+        
+        #combo-display { color: #ff5722; font-size: 1.2em; }
+        .coin-display { font-size: 1.1em; color: #ffc107; font-weight: bold; }
+
+        button {
+            padding: 12px 24px;
+            margin: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            transition: background-color 0.3s, transform 0.1s;
+            color: white;
+            font-weight: bold;
+            background-color: var(--primary-color);
+        }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        
+        /* --- 홈 화면 스타일 --- */
+        .home-menu { text-align: center; }
+        .home-menu button { display: block; width: 80%; max-width: 300px; margin: 15px auto; background-color: #00bcd4; }
+        
+        /* --- 시각 효과 컨테이너 (날씨, 오브제, 배경요소) --- */
+        #visual-effects-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* 클릭 통과 */
+            z-index: 10; /* UI(20)보다 낮게 */
+            overflow: hidden;
+        }
+
+        /* --- 날씨 효과 CSS --- */
+        .weather-particle {
+            position: absolute;
+            top: -10px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.8;
+            animation-name: fall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+        
+        .rain-drop {
+            width: 3px;
+            height: 12px;
+            background: #a1c4fd;
+            border-radius: 0;
+            box-shadow: 0 0 2px #a1c4fd;
+        }
+
+        .snow-flake {
+            width: 8px;
+            height: 8px;
+            background: #fff;
+            border-radius: 0; /* 도트 눈 */
+            box-shadow: 0 0 2px #fff;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(105vh); }
+        }
+
+        /* 흐림 효과 오버레이 */
+        .cloudy-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(30, 30, 30, 0.3); /* 어두운 회색 틴트 */
+            backdrop-filter: grayscale(70%) brightness(0.9); /* 채도 낮추고 밝기 줄임 */
+            z-index: 5;
+        }
+
+        .thunder-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            opacity: 0;
+            z-index: 15;
+        }
+        @keyframes thunder-flash {
+            0% { opacity: 0; }
+            10% { opacity: 0.6; }
+            20% { opacity: 0; }
+            30% { opacity: 0.4; }
+            100% { opacity: 0; }
+        }
+
+        /* --- 우주 테마 요소 (별, 행성) --- */
+        .star {
+            position: absolute;
+            background: white;
+            width: 2px;
+            height: 2px;
+            opacity: 0;
+            animation: twinkle 3s infinite;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.5); }
+        }
+        .planet {
+            position: absolute;
+            background-repeat: no-repeat;
+            background-size: contain;
+            image-rendering: pixelated;
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.3));
+        }
+
+        /* --- 도시 테마 요소 (빌딩) --- */
+        .city-skyline {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 200px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 2px;
+            opacity: 0.9;
+        }
+        .building {
+            background-color: #000000;
+            width: 40px;
+            position: relative;
+            /* 창문 패턴 */
+            background-image: 
+                linear-gradient(rgba(255, 255, 0, 0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 0, 0.5) 1px, transparent 1px);
+            background-size: 10px 15px; /* 창문 간격 */
+            background-position: 2px 2px;
+        }
+
+        /* --- 오브제 (Floating Objects) --- */
+        .floating-object {
+            position: absolute;
+            width: 80px; 
+            height: 80px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            image-rendering: pixelated; 
+            filter: drop-shadow(4px 4px 0px rgba(0,0,0,0.2)); 
+        }
+
+        /* 왼쪽 사이드용 애니메이션 */
+        .floating-object.left-side {
+            animation: float-left 20s ease-in-out infinite;
+        }
+        @keyframes float-left {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(30px, 50px) rotate(5deg); }
+            50% { transform: translate(0, 100px) rotate(0deg); }
+            75% { transform: translate(-20px, 50px) rotate(-5deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        /* 오른쪽 사이드용 애니메이션 */
+        .floating-object.right-side {
+            animation: float-right 20s ease-in-out infinite;
+        }
+        @keyframes float-right {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-30px, 50px) rotate(-5deg); }
+            50% { transform: translate(0, 100px) rotate(0deg); }
+            75% { transform: translate(20px, 50px) rotate(5deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        /* --- 상점 화면 스타일 --- */
+        #shop-screen h2 { margin-top: 0; color: #ff9800; }
+        .shop-tabs { display: flex; justify-content: center; margin-bottom: 20px; gap: 10px; }
+        .shop-tab-btn { background-color: #ddd; color: #555; padding: 10px 20px; }
+        .shop-tab-btn.active { background-color: #ff9800; color: white; }
+        
+        .shop-category { display: none; }
+        .shop-category.active { display: block; }
+
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .item-info { flex-grow: 1; }
+        .item-name { font-weight: bold; font-size: 1.1em; }
+        .item-desc { font-size: 0.85em; color: #666; margin-top: 4px; }
+        .item-status { font-size: 0.9em; color: #1e88e5; font-weight: bold; margin-top: 4px; }
+        .item-price button { background-color: #4caf50; margin-left: 15px; }
+        .equipped-label { color: #4caf50; font-weight: bold; margin-left: 10px; }
+        
+        /* --- 공통 스타일 유지 --- */
+        .difficulty-selection { text-align: center; }
+        .difficulty-selection button { display: block; width: 80%; max-width: 300px; margin: 15px auto; padding: 15px 30px; font-size: 1.2em; }
+        #easy-btn { background-color: #4caf50; }
+        #normal-btn { background-color: #ff9800; }
+        #hard-btn { background-color: #f44336; }
+        
+        .question-area { text-align: center; margin-bottom: 30px; min-height: 100px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        #question-text { font-size: 1.5em; margin-bottom: 20px; font-weight: 500; color: #2c3e50; }
+        #answer-input { width: 80%; padding: 10px; font-size: 1.1em; margin-bottom: 15px; border: 2px solid #ccc; border-radius: 6px; }
+        #submit-btn { padding: 10px 20px; font-size: 1.1em; background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; }
+        #feedback { font-size: 1.2em; font-weight: bold; height: 30px; margin-top: 10px; }
+        .correct { color: #4caf50; }
+        .incorrect { color: #f44336; }
+        .options-container { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; width: 100%; }
+        .option-btn { padding: 12px; font-size: 1.1em; cursor: pointer; border: 2px solid #ddd; border-radius: 6px; background-color: #f9f9f9; text-align: left; transition: background-color 0.2s; width: 100%; color: #333; }
+        .option-btn:hover { background-color: #e8f5e9; border-color: #4caf50; }
+        .hidden { display: none; }
+        .game-over { text-align: center; }
+        
+        /* 시제 확인 표 스타일 */
+        .tense-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 20px; }
+        .tense-table th, .tense-table td { padding: 10px; border: 1px solid #ddd; }
+        .tense-table th { background-color: #f0f8ff; color: #1e88e5; }
+        .tense-table tr:nth-child(even) { background-color: #f9f9f9; }
+    </style>
+</head>
+<body id="app-body">
+    <!-- 시각 효과 레이어 -->
+    <div id="visual-effects-layer"></div>
+
+    <div class="container">
+        <h1>✨ 영어 시제 마스터 ✨</h1>
+
+        <!-- 0. 홈 화면 -->
+        <div id="home-screen" class="home-menu">
+            <div class="status">
+                <div>보유 코인: <span id="current-coins" class="coin-display">0</span> C</div>
+                <div>최고 기록: <span id="high-score">0</span></div>
+            </div>
+
+            <div style="margin-bottom: 20px; font-size: 0.9em; color: #666;">
+                * 상점에서 배경 테마, 날씨, 오브제를 꾸며보세요!
+            </div>
+
+            <h2>메뉴</h2>
+            <button onclick="navigateTo('difficulty-screen')">▶️ 게임 시작</button>
+            <button onclick="navigateTo('shop-screen')">🛍️ 상점</button>
+            <button onclick="navigateTo('tense-check-screen')">📘 시제 확인</button>
+            <button id="achievement-btn" onclick="navigateTo('achievement-screen')">🏆 업적</button>
+        </div>
+
+        <!-- 1. 난이도 선택 화면 -->
+        <div id="difficulty-screen" class="difficulty-selection hidden">
+            <h2>난이도를 선택하세요</h2>
+            <button id="easy-btn" onclick="startGame('easy')">EASY (시제 형태 고르기)</button>
+            <button id="normal-btn" onclick="startGame('normal')">NORMAL (예문 시제 고르기)</button>
+            <button id="hard-btn" onclick="startGame('hard')">HARD (문장 배열하기)</button>
+            <button onclick="navigateTo('home-screen')">🏠 홈으로</button>
+        </div>
+
+        <!-- 2. 게임 화면 -->
+        <div id="game-screen" class="hidden">
+            <div class="status">
+                <div>점수: <span id="current-score">0</span></div>
+                <div>최고: <span id="high-score-game">0</span></div>
+                <div>콤보: <span id="combo-display">0</span></div>
+                <div>문제: <span id="current-question-number">1</span> / 15</div>
+            </div>
+
+            <div class="question-area">
+                <div id="question-text"></div>
+            </div>
+
+            <div id="answer-area">
+                <div id="options-container" class="options-container hidden"></div>
+                <div id="input-container" class="hidden">
+                    <input type="text" id="answer-input" placeholder="정확한 문장을 입력하세요." onkeypress="if(event.keyCode==13) checkAnswer(document.getElementById('answer-input').value.trim())">
+                    <button id="submit-btn" onclick="checkAnswer(document.getElementById('answer-input').value.trim())">제출</button>
+                </div>
+            </div>
+            
+            <button onclick="navigateTo('home-screen')" style="background-color: #607d8b; margin-top: 15px; width: 100%;">🏠 메인 화면으로 돌아가기</button>
+            <div id="feedback"></div>
+        </div>
+
+        <!-- 3. 게임 종료 화면 -->
+        <div id="game-over-screen" class="game-over hidden">
+            <h2>게임 종료! 🎉</h2>
+            <p>획득 코인: <span id="gained-coins">0</span> C</p>
+            <p>최종 점수: <span id="final-score">0</span>점</p>
+            <p id="new-record-message" class="correct hidden">✨ 최고 기록을 갱신했습니다! ✨</p>
+            <button class="restart-btn" onclick="navigateTo('home-screen')">🏠 홈으로</button>
+        </div>
+        
+        <!-- 4. 상점 화면 -->
+        <div id="shop-screen" class="hidden">
+            <h2>🛍️ 상점</h2>
+            <div class="status">
+                <div>보유 코인: <span id="shop-current-coins" class="coin-display">0</span> C</div>
+            </div>
+            
+            <div class="shop-tabs">
+                <button class="shop-tab-btn active" onclick="switchShopTab('weather')">날씨</button>
+                <button class="shop-tab-btn" onclick="switchShopTab('theme')">테마</button>
+                <button class="shop-tab-btn" onclick="switchShopTab('object')">오브제</button>
+            </div>
+
+            <div id="shop-list-weather" class="shop-category active"></div>
+            <div id="shop-list-theme" class="shop-category"></div>
+            <div id="shop-list-object" class="shop-category"></div>
+            
+            <button onclick="navigateTo('home-screen')">🏠 홈으로</button>
+        </div>
+
+        <!-- 5. 시제 확인 화면 -->
+        <div id="tense-check-screen" class="hidden">
+            <h2>📘 12 시제 정리</h2>
+            <table class="tense-table">
+                <thead><tr><th>시제 유형</th><th>이름</th><th>형태 (Form)</th></tr></thead>
+                <tbody id="tense-table-body"></tbody>
+            </table>
+            <button onclick="navigateTo('home-screen')">🏠 홈으로</button>
+        </div>
+        
+        <!-- 6. 업적 화면 -->
+        <div id="achievement-screen" class="hidden">
+            <h2>🏆 업적 목록 (<span id="achieved-count">0</span> / <span id="total-achievement-count">0</span>)</h2>
+            <h3>최고 점수 업적</h3>
+            <div id="score-achievements-list"></div>
+            <h3>연속 정답 (콤보) 업적</h3>
+            <div id="combo-achievements-list"></div>
+            <button onclick="navigateTo('home-screen')">🏠 홈으로</button>
+        </div>
+    </div>
+
+    <script>
+        // 💻 JavaScript 게임 로직
+
+        // 1. 시제 데이터
+        const tenses = {
+            '현재': { name: '단순 현재형', form: 'V/Vs' },
+            '과거': { name: '단순 과거형', form: 'V-ed (과거형)' },
+            '미래': { name: '단순 미래형', form: 'will + V' },
+            '현재진행': { name: '현재 진행형', form: 'am/is/are + V-ing' },
+            '과거진행': { name: '과거 진행형', form: 'was/were + V-ing' },
+            '미래진행': { name: '미래 진행형', form: 'will be + V-ing' },
+            '현재완료': { name: '현재 완료형', form: 'have/has + V-ed (과거분사)' },
+            '과거완료': { name: '과거 완료형', form: 'had + V-ed (과거분사)' },
+            '미래완료': { name: '미래 완료형', form: 'will have + V-ed (과거분사)' },
+            '현재완료진행': { name: '현재 완료 진행형', form: 'have/has been + V-ing' },
+            '과거완료진행': { name: '과거 완료 진행형', form: 'had been + V-ing' },
+            '미래완료진행': { name: '미래 완료 진행형', form: 'will have been + V-ing' }
+        };
+        const allTenseForms = Object.values(tenses).map(t => t.form);
+        const MAX_QUESTIONS = 15;
+
+        // 2. 업적 데이터
+        const achievementData = {
+            'score_100': { name: '입문자', target: 100, reward: 50, type: 'score' },
+            'score_200': { name: '초보 마스터', target: 200, reward: 100, type: 'score' },
+            'score_300': { name: '노력하는 학자', target: 300, reward: 150, type: 'score' },
+            'score_400': { name: '중급 문법가', target: 400, reward: 200, type: 'score' },
+            'score_500': { name: '숙련된 탐구자', target: 500, reward: 250, type: 'score' },
+            'score_550': { name: '시제 전문가', target: 550, reward: 300, type: 'score' },
+            'score_600': { name: '문장 건축가', target: 600, reward: 350, type: 'score' },
+            'score_625': { name: '언어의 장인', target: 625, reward: 400, type: 'score' },
+            'score_650': { name: '시제 제왕', target: 650, reward: 500, type: 'score' },
+            'score_675': { name: '궁극의 마스터', target: 675, reward: 700, type: 'score' },
+            'combo_3': { name: '집중의 시작', target: 3, reward: 100, type: 'combo' },
+            'combo_5': { name: '흐름 타기', target: 5, reward: 150, type: 'combo' },
+            'combo_7': { name: '칠전팔기', target: 7, reward: 200, type: 'combo' },
+            'combo_9': { name: '숙련된 리듬', target: 9, reward: 300, type: 'combo' },
+            'combo_11': { name: '멈추지 않는 연쇄', target: 11, reward: 400, type: 'combo' },
+            'combo_13': { name: '신들린 연타', target: 13, reward: 500, type: 'combo' },
+            'combo_15': { name: '퍼펙트 마스터', target: 15, reward: 1000, type: 'combo' }
+        };
+        const totalAchievementCount = Object.keys(achievementData).length;
+
+        // --- SVG 기반 도트 아이콘 & 행성 ---
+        const svgTrophy = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 24 24'><path fill='%23FFC107' d='M4 4h16v4h-2v6h-4v2h4v2H6v-2h4v-2H6V8H4V4zm2 2v2h2V6H6zm10 0v2h2V6h-2z'/><path fill='%23FFD54F' d='M8 6h8v8H8z'/></svg>`;
+        const svgAlien = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 24 24'><path fill='%2376FF03' d='M6 4h12v14H6z'/><path fill='%23000' d='M4 8h2v6H4zm14 0h2v6h-2zM7 9h4v4H7zm6 0h4v4h-4z'/><path fill='%23000' d='M9 16h6v2H9z'/></svg>`;
+        const svgSpaceship = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 24 24'><path fill='%239E9E9E' d='M10 2h4v4h2v4h2v8h-2v2h-2v2H10v-2H8v-2H6v-8h2V6h2V2z'/><path fill='%23F44336' d='M10 2h4v2h-4zM6 14h2v4H6zm16 0h-2v4h2z'/><path fill='%234FC3F7' d='M10 8h4v4h-4z'/><path fill='%23FF9800' d='M10 20h4v4h-4z'/></svg>`;
+        const svgCat = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 24 24'><path fill='%23212121' d='M6 4h3v2h6V4h3v6h-1v1h-1v1H8v-1H7V10H6V4z'/><path fill='%23FFD54F' d='M8 7h2v2H8zm6 0h2v2h-2z'/><path fill='%23212121' d='M7 12h10v10H7z'/><path fill='%23F44336' d='M10 13h4v2h-4z'/><path fill='%23000' d='M18 14h2v6h-2z'/></svg>`;
+        
+        const svgSaturn = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='60' viewBox='0 0 20 12'><circle cx='10' cy='6' r='4' fill='%23F4A460'/><path fill='none' stroke='%23DEB887' stroke-width='2' d='M2 6c0-4 16-4 16 0S2 10 2 6z'/></svg>`;
+        const svgJupiter = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 20 20'><circle cx='10' cy='10' r='9' fill='%23D2B48C'/><path fill='%238B4513' d='M1 8h18v2H1zm0 4h18v1H1z'/></svg>`;
+
+        // 3. 상점 데이터
+        const shopData = {
+            weather: {
+                'weather_none': { name: '없음', price: 0, desc: '기본 상태입니다.' },
+                'weather_snow': { name: '눈 (Snow)', price: 300, desc: '하얀 눈이 내립니다.' },
+                'weather_rain': { name: '비 (Rain)', price: 300, desc: '시원한 비가 내립니다.' },
+                'weather_thunder': { name: '천둥 (Thunder)', price: 500, desc: '번개가 번쩍입니다.' },
+                'weather_cloudy': { name: '흐림 (Cloudy)', price: 400, desc: '하늘이 회색빛으로 변합니다.' }
+            },
+            theme: {
+                'theme_default': { name: '기본 (Basic)', price: 0, desc: '깔끔한 기본 배경', bg: '#f4f7f6' },
+                'theme_field': { name: '들판 (Field)', price: 500, desc: '푸르른 들판 테마', bg: 'linear-gradient(to bottom, #87CEEB 0%, #E0F7FA 50%, #4CAF50 50%, #8BC34A 100%)' },
+                'theme_desert': { name: '사막 (Desert)', price: 700, desc: '뜨거운 사막 테마', bg: 'linear-gradient(to bottom, #87CEFA 0%, #FFECB3 60%, #FFD54F 100%)' },
+                'theme_space': { name: '우주 (Space)', price: 1000, desc: '반짝이는 별들과 행성', bg: 'linear-gradient(to bottom, #000000 0%, #434343 100%)' },
+                'theme_city': { name: '도시 (City)', price: 800, desc: '반짝이는 도시의 야경', bg: 'linear-gradient(to bottom, #1A2980 0%, #26D0CE 100%)' }
+            },
+            object: {
+                'obj_none': { name: '없음', price: 0, desc: '오브제를 해제합니다.', img: '' },
+                'obj_trophy': { name: '황금 트로피', price: 600, desc: '도트 황금 트로피', img: svgTrophy },
+                'obj_alien': { name: '외계인', price: 800, desc: '도트 연두색 외계인', img: svgAlien },
+                'obj_spaceship': { name: '우주선', price: 1200, desc: '도트 우주선', img: svgSpaceship },
+                'obj_cat': { name: '고양이', price: 1500, desc: '도트 귀여운 고양이', img: svgCat }
+            }
+        };
+
+        // 게임 상태
+        let currentDifficulty = '';
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let comboCount = 0;
+        let gainedCoinsInGame = 0;
+        let coins = 0;
+        let achieved = {};
+        
+        let inventory = { 'weather_none': true, 'theme_default': true, 'obj_none': true };
+        let equipped = { weather: 'weather_none', theme: 'theme_default', object: 'obj_none' };
+        
+        let highScore = localStorage.getItem('englishTenseHighScore') || 0;
+        let currentQuestion = null;
+
+        // --- 초기화 및 저장 ---
+        function initializeGameState() {
+            coins = parseInt(localStorage.getItem('coins') || 0);
+            highScore = parseInt(localStorage.getItem('englishTenseHighScore') || 0);
+            try {
+                achieved = JSON.parse(localStorage.getItem('achieved') || '{}');
+                inventory = JSON.parse(localStorage.getItem('inventory') || JSON.stringify(inventory));
+                equipped = JSON.parse(localStorage.getItem('equipped') || JSON.stringify(equipped));
+            } catch (e) {
+                console.error("Data load error", e);
+            }
+            applyVisuals();
+        }
+
+        function saveGameState() {
+            localStorage.setItem('coins', coins);
+            localStorage.setItem('englishTenseHighScore', highScore);
+            localStorage.setItem('achieved', JSON.stringify(achieved));
+            localStorage.setItem('inventory', JSON.stringify(inventory));
+            localStorage.setItem('equipped', JSON.stringify(equipped));
+        }
+
+        // --- 비주얼 효과 적용 (테마, 날씨, 오브제) ---
+        function applyVisuals() {
+            const layer = document.getElementById('visual-effects-layer');
+            layer.innerHTML = ''; // 초기화
+            
+            // 1. 테마 적용 (배경 & 테마별 오브젝트)
+            const themeKey = equipped.theme;
+            const theme = shopData.theme[themeKey];
+            if (theme) {
+                document.body.style.background = theme.bg;
+            }
+            
+            // 우주 테마: 별과 행성 추가
+            if (themeKey === 'theme_space') {
+                createSpaceBackground(layer);
+            }
+            // 도시 테마: 빌딩 추가
+            else if (themeKey === 'theme_city') {
+                createCityBackground(layer);
+            }
+
+            // 2. 날씨 적용
+            const weatherKey = equipped.weather;
+            if (weatherKey === 'weather_snow') createParticles('snow', layer);
+            else if (weatherKey === 'weather_rain') createParticles('rain', layer);
+            else if (weatherKey === 'weather_thunder') createThunder(layer);
+            else if (weatherKey === 'weather_cloudy') createCloudy(layer); // 흐림 추가
+
+            // 3. 오브제 적용
+            const objKey = equipped.object;
+            const obj = shopData.object[objKey];
+            if (obj && obj.img) {
+                const imgEl = document.createElement('img');
+                imgEl.src = obj.img;
+                const side = Math.random() > 0.5 ? 'left-side' : 'right-side';
+                imgEl.className = `floating-object ${side}`;
+                imgEl.style.top = Math.random() * 80 + '%';
+                if (side === 'left-side') imgEl.style.left = '5%';
+                else imgEl.style.right = '5%';
+                layer.appendChild(imgEl);
+            }
+        }
+
+        // 우주 배경 생성 함수
+        function createSpaceBackground(layer) {
+            // 별 생성
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + 'vw';
+                star.style.top = Math.random() * 100 + 'vh';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                layer.appendChild(star);
+            }
+            // 행성 추가
+            const saturn = document.createElement('div');
+            saturn.className = 'planet';
+            saturn.style.backgroundImage = `url('${svgSaturn}')`;
+            saturn.style.width = '100px'; saturn.style.height = '60px';
+            saturn.style.left = '10%'; saturn.style.top = '10%';
+            layer.appendChild(saturn);
+
+            const jupiter = document.createElement('div');
+            jupiter.className = 'planet';
+            jupiter.style.backgroundImage = `url('${svgJupiter}')`;
+            jupiter.style.width = '80px'; jupiter.style.height = '80px';
+            jupiter.style.right = '10%'; jupiter.style.bottom = '20%';
+            layer.appendChild(jupiter);
+        }
+
+        // 도시 배경 생성 함수
+        function createCityBackground(layer) {
+            const skyline = document.createElement('div');
+            skyline.className = 'city-skyline';
+            
+            // 빌딩 여러 개 생성
+            const buildingCount = Math.floor(window.innerWidth / 40); // 화면 너비에 맞춰 개수 조절
+            for(let i=0; i<buildingCount; i++) {
+                const b = document.createElement('div');
+                b.className = 'building';
+                // 랜덤 높이
+                const h = 50 + Math.random() * 150; 
+                b.style.height = h + 'px';
+                // 랜덤 불빛 꺼짐 효과 (opacity 조절)
+                b.style.opacity = 0.5 + Math.random() * 0.5;
+                skyline.appendChild(b);
+            }
+            layer.appendChild(skyline);
+        }
+
+        function createParticles(type, layer) {
+            const count = 30; 
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.className = `weather-particle ${type === 'snow' ? 'snow-flake' : 'rain-drop'}`;
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.animationDuration = (Math.random() * 2 + 1) + 's'; 
+                p.style.animationDelay = Math.random() * 2 + 's';
+                layer.appendChild(p);
+            }
+        }
+
+        function createThunder(layer) {
+            const flash = document.createElement('div');
+            flash.className = 'thunder-overlay';
+            layer.appendChild(flash);
+            setInterval(() => {
+                if (Math.random() > 0.7) { 
+                    flash.style.animation = 'thunder-flash 0.5s ease-out';
+                    setTimeout(() => flash.style.animation = '', 500);
+                }
+            }, 2000);
+        }
+
+        function createCloudy(layer) {
+            const cloud = document.createElement('div');
+            cloud.className = 'cloudy-overlay';
+            layer.appendChild(cloud);
+        }
+
+        // --- 상점 UI ---
+        function switchShopTab(category) {
+            document.querySelectorAll('.shop-tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.shop-category').forEach(div => div.classList.remove('active'));
+            
+            const buttons = document.querySelectorAll('.shop-tab-btn');
+            if (category === 'weather') buttons[0].classList.add('active');
+            if (category === 'theme') buttons[1].classList.add('active');
+            if (category === 'object') buttons[2].classList.add('active');
+
+            document.getElementById(`shop-list-${category}`).classList.add('active');
+        }
+
+        function renderShop() {
+            document.getElementById('shop-current-coins').textContent = coins;
+            
+            ['weather', 'theme', 'object'].forEach(cat => {
+                const container = document.getElementById(`shop-list-${cat}`);
+                container.innerHTML = '';
+                
+                Object.keys(shopData[cat]).forEach(itemId => {
+                    const item = shopData[cat][itemId];
+                    const hasItem = inventory[itemId];
+                    const isEquipped = equipped[cat] === itemId;
+
+                    let btnHtml = '';
+                    if (isEquipped) {
+                        btnHtml = `<span class="equipped-label">장착 중</span>`;
+                    } else if (hasItem) {
+                        btnHtml = `<button onclick="equipItem('${cat}', '${itemId}')" style="background-color: #1e88e5;">장착</button>`;
+                    } else {
+                        if (coins >= item.price) {
+                            btnHtml = `<button onclick="buyItem('${itemId}', ${item.price})">구매 (${item.price} C)</button>`;
+                        } else {
+                            btnHtml = `<button disabled style="background-color: #ccc;">구매 (${item.price} C)</button>`;
+                        }
+                    }
+
+                    const div = document.createElement('div');
+                    div.className = 'shop-item';
+                    div.innerHTML = `
+                        <div class="item-info">
+                            <div class="item-name">${item.name}</div>
+                            <div class="item-desc">${item.desc}</div>
+                        </div>
+                        <div class="item-price">${btnHtml}</div>
+                    `;
+                    container.appendChild(div);
+                });
+            });
+        }
+
+        function buyItem(itemId, price) {
+            if (coins >= price) {
+                coins -= price;
+                inventory[itemId] = true;
+                saveGameState();
+                renderShop();
+                updateHomeDisplay();
+            }
+        }
+
+        function equipItem(category, itemId) {
+            equipped[category] = itemId;
+            saveGameState();
+            renderShop();
+            applyVisuals(); 
+        }
+
+        // --- 문제 데이터 ---
+        const easyQuestions = [
+            { tense: '현재', form: 'V/Vs' }, { tense: '현재', form: 'V/Vs' },
+            { tense: '과거', form: 'V-ed (과거형)' }, { tense: '과거', form: 'V-ed (과거형)' },
+            { tense: '미래', form: 'will + V' }, { tense: '미래', form: 'will + V' },
+            { tense: '현재진행', form: 'am/is/are + V-ing' }, { tense: '현재진행', form: 'am/is/are + V-ing' },
+            { tense: '과거진행', form: 'was/were + V-ing' }, { tense: '과거진행', form: 'was/were + V-ing' },
+            { tense: '미래진행', form: 'will be + V-ing' }, { tense: '미래진행', form: 'will be + V-ing' },
+            { tense: '현재완료', form: 'have/has + V-ed (과거분사)' }, { tense: '현재완료', form: 'have/has + V-ed (과거분사)' },
+            { tense: '과거완료', form: 'had + V-ed (과거분사)' }, { tense: '과거완료', form: 'had + V-ed (과거분사)' },
+            { tense: '미래완료', form: 'will have + V-ed (과거분사)' }, { tense: '미래완료', form: 'will have + V-ed (과거분사)' },
+            { tense: '현재완료진행', form: 'have/has been + V-ing' }, { tense: '현재완료진행', form: 'have/has been + V-ing' },
+            { tense: '과거완료진행', form: 'had been + V-ing' }, { tense: '과거완료진행', form: 'had been + V-ing' },
+            { tense: '미래완료진행', form: 'will have been + V-ing' }, { tense: '미래완료진행', form: 'will have been + V-ing' },
+            { tense: '현재', form: 'V/Vs' }, { tense: '과거', form: 'V-ed (과거형)' }, { tense: '현재진행', form: 'am/is/are + V-ing' }
+        ].map(item => ({
+            type: 'easy',
+            question: `${tenses[item.tense].name}의 올바른 형태를 고르세요.`,
+            answer: item.form
+        }));
+
+        const normalQuestions = [
+            { q: "She works hard every day.", a: "단순 현재형: V/Vs", hintWord: "works" },
+            { q: "The sun rises in the east.", a: "단순 현재형: V/Vs", hintWord: "rises" },
+            { q: "He ate pizza yesterday.", a: "단순 과거형: V-ed (과거형)", hintWord: "ate" },
+            { q: "I will call you later.", a: "단순 미래형: will + V", hintWord: "will call" },
+            { q: "They are reading a book right now.", a: "현재 진행형: am/is/are + V-ing", hintWord: "are reading" },
+            { q: "We were sleeping at 10 PM.", a: "과거 진행형: was/were + V-ing", hintWord: "were sleeping" },
+            { q: "You will be traveling next week.", a: "미래 진행형: will be + V-ing", hintWord: "will be traveling" },
+            { q: "I have lived here for 5 years.", a: "현재 완료형: have/has + V-ed (과거분사)", hintWord: "have lived" },
+            { q: "He had finished the work before I came.", a: "과거 완료형: had + V-ed (과거분사)", hintWord: "had finished" },
+            { q: "She will have graduated by next year.", a: "미래 완료형: will have + V-ed (과거분사)", hintWord: "will have graduated" },
+            { q: "They have been studying all day.", a: "현재 완료 진행형: have/has been + V-ing", hintWord: "have been studying" },
+            { q: "It had been raining for hours when I woke up.", a: "과거 완료 진행형: had been + V-ing", hintWord: "had been raining" },
+            { q: "I will have been waiting for an hour soon.", a: "미래 완료 진행형: will have been + V-ing", hintWord: "will have been waiting" }
+        ].map(item => ({
+            type: 'normal',
+            question: `다음 문장의 시제를 고르세요: ${item.q}`, 
+            originalQuestion: item.q,
+            answer: item.a,
+            hintWord: item.hintWord
+        }));
+
+        const hardQuestions = [
+            // Part 1. 단순 시제
+            { question: ['drinks', 'coffee', 'morning', 'every', 'I', '.'], answer: 'I drink coffee every morning.', form: tenses['현재'].form }, // Fixed 'drinks' to 'drink' in logic below if strictly checking, but user prompt had 'drinks'
+            { question: ['in', 'She', 'lives', 'Seoul', '.'], answer: 'She lives in Seoul.', form: tenses['현재'].form },
+            { question: ['The', 'rises', 'the', 'east', 'sun', 'in', '.'], answer: 'The sun rises in the east.', form: tenses['현재'].form },
+            { question: ['a', 'We', 'yesterday', 'movie', 'watched', '.'], answer: 'We watched a movie yesterday.', form: tenses['과거'].form },
+            { question: ['go', "didn't", 'He', 'school', 'last', 'to', 'week', '.'], answer: "He didn't go to school last week.", form: tenses['과거'].form },
+            { question: ['hear', 'Did', 'news', 'the', 'you', '?'], answer: 'Did you hear the news?', form: tenses['과거'].form },
+            { question: ['visit', 'will', 'tomorrow', 'I', 'you', '.'], answer: 'I will visit you tomorrow.', form: tenses['미래'].form },
+            { question: ['They', 'arrive', 'soon', 'will', '.'], answer: 'They will arrive soon.', form: tenses['미래'].form },
+            { question: ['rain', 'is', 'to', 'It', 'going', '.'], answer: 'It is going to rain.', form: tenses['미래'].form },
+            { question: ['help', 'Will', 'me', 'you', '?'], answer: 'Will you help me?', form: tenses['미래'].form },
+
+            // Part 2. 진행 시제
+            { question: ['am', 'lunch', 'I', 'having', 'now', '.'], answer: 'I am having lunch now.', form: tenses['현재진행'].form },
+            { question: ['TV', 'watching', 'She', "isn't", 'now', '.'], answer: "She isn't watching TV now.", form: tenses['현재진행'].form },
+            { question: ['playing', 'Are', 'soccer', 'park', 'in', 'the', 'they', '?'], answer: 'Are they playing soccer in the park?', form: tenses['현재진행'].form },
+            { question: ['sleeping', 'was', 'He', 'called', 'I', 'when', '.'], answer: 'He was sleeping when I called.', form: tenses['과거진행'].form },
+            { question: ['doing', 'homework', 'We', 'then', 'were', 'our', '.'], answer: 'We were doing our homework then.', form: tenses['과거진행'].form },
+            { question: ['crying', 'was', 'She', 'day', 'all', '.'], answer: 'She was crying all day.', form: tenses['과거진행'].form },
+            { question: ['working', 'be', 'will', 'time', 'this', 'I', 'tomorrow', '.'], answer: 'I will be working this time tomorrow.', form: tenses['미래진행'].form },
+            { question: ['traveling', 'They', 'be', 'will', '.'], answer: 'They will be traveling.', form: tenses['미래진행'].form },
+            { question: ['waiting', 'be', 'Will', 'for', 'you', 'me', '?'], answer: 'Will you be waiting for me?', form: tenses['미래진행'].form },
+            { question: ['attending', 'be', 'She', 'will', 'meeting', 'the', '.'], answer: 'She will be attending the meeting.', form: tenses['미래진행'].form },
+
+            // Part 3. 완료 시제
+            { question: ['lost', 'have', 'wallet', 'I', 'my', '.'], answer: 'I have lost my wallet.', form: tenses['현재완료'].form },
+            { question: ['has', 'for', 'She', 'lived', 'years', 'here', 'ten', '.'], answer: 'She has lived here for ten years.', form: tenses['현재완료'].form },
+            { question: ['met', 'Have', 'him', 'before', 'you', '?'], answer: 'Have you met him before?', form: tenses['현재완료'].form },
+            { question: ['left', 'had', 'train', 'The', 'already', '.'], answer: 'The train had already left.', form: tenses['과거완료'].form },
+            { question: ['finished', 'had', 'He', 'homework', 'his', '.'], answer: 'He had finished his homework.', form: tenses['과거완료'].form },
+            { question: ['news', 'had', 'We', 'never', 'the', 'heard', '.'], answer: 'We had never heard the news.', form: tenses['과거완료'].form },
+            { question: ['graduated', 'will', 'from', 'have', 'college', 'I', '.'], answer: 'I will have graduated from college.', form: tenses['미래완료'].form },
+            { question: ['arrived', 'will', 'She', 'by', 'have', 'then', '.'], answer: 'She will have arrived by then.', form: tenses['미래완료'].form },
+            { question: ['completed', 'have', 'will', 'We', 'project', 'this', '.'], answer: 'We will have completed this project.', form: tenses['미래완료'].form },
+            { question: ['finished', 'it', 'Will', 'have', 'you', '3', 'by', '?'], answer: 'Will you have finished it by 3?', form: tenses['미래완료'].form },
+
+            // Part 4. 완료 진행 시제
+            { question: ['waiting', 'been', 'for', 'have', 'you', 'I', 'hours', 'two', '.'], answer: 'I have been waiting for you for two hours.', form: tenses['현재완료진행'].form },
+            { question: ['since', 'raining', 'been', 'It', 'morning', 'has', '.'], answer: 'It has been raining since morning.', form: tenses['현재완료진행'].form },
+            { question: ['working', 'How', 'she', 'been', 'long', 'has', 'here', '?'], answer: 'How long has she been working here?', form: tenses['현재완료진행'].form },
+            { question: ['fighting', 'They', 'been', 'had', 'hour', 'for', 'an', '.'], answer: 'They had been fighting for an hour.', form: tenses['과거완료진행'].form },
+            { question: ['running', 'had', 'He', 'been', 'long', 'for', 'a', 'time', '.'], answer: 'He had been running for a long time.', form: tenses['과거완료진행'].form },
+            { question: ['waiting', 'had', 'We', 'been', '.'], answer: 'We had been waiting.', form: tenses['과거완료진행'].form },
+            { question: ['living', 'have', 'will', 'I', 'been', 'here', '.'], answer: 'I will have been living here.', form: tenses['미래완료진행'].form },
+            { question: ['teaching', 'will', 'She', 'have', 'been', 'English', '.'], answer: 'She will have been teaching English.', form: tenses['미래완료진행'].form },
+            { question: ['traveling', 'have', 'We', 'been', 'will', '.'], answer: 'We will have been traveling.', form: tenses['미래완료진행'].form },
+            { question: ['driving', 'long', 'How', 'will', 'been', 'have', 'you', '?'], answer: 'How long will you have been driving?', form: tenses['미래완료진행'].form }
+        ].map(item => {
+            // Q1 drink typo fix
+            if (item.answer.includes('drink coffee')) {
+                const idx = item.question.indexOf('drinks');
+                if (idx !== -1) item.question[idx] = 'drink';
+            }
+            return {
+                type: 'hard',
+                question: `단어들을 올바르게 배열하여 문장을 완성하세요: ${item.question.join(' / ')}`,
+                answer: item.answer,
+                form: item.form
+            };
+        });
+
+        // --- 내비게이션 ---
+        const screens = ['home-screen', 'difficulty-screen', 'game-screen', 'game-over-screen', 'shop-screen', 'tense-check-screen', 'achievement-screen'];
+        function navigateTo(screenId) {
+            screens.forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+
+            if (screenId !== 'game-screen') {
+                score = 0; comboCount = 0; gainedCoinsInGame = 0;
+            }
+            if (screenId === 'home-screen') updateHomeDisplay();
+            else if (screenId === 'shop-screen') renderShop();
+            else if (screenId === 'tense-check-screen') renderTenseTable();
+            else if (screenId === 'achievement-screen') renderAchievements();
+        }
+
+        function updateHomeDisplay() {
+            document.getElementById('current-coins').textContent = coins;
+            document.getElementById('high-score').textContent = highScore;
+            const achievedCount = Object.keys(achieved).filter(key => achieved[key]).length;
+            const btn = document.getElementById('achievement-btn');
+            if(btn) btn.innerHTML = `🏆 업적 (${achievedCount} / ${totalAchievementCount})`;
+        }
+
+        // --- 기타 기능 (시제표, 업적, 게임로직) ---
+        function renderTenseTable() {
+            const tbody = document.getElementById('tense-table-body');
+            tbody.innerHTML = '';
+            Object.keys(tenses).forEach(key => {
+                const row = tbody.insertRow();
+                row.innerHTML = `<td>${key}</td><td>${tenses[key].name}</td><td>${tenses[key].form}</td>`;
+            });
+        }
+
+        function checkAchievements(finalScore, maxCombo) {
+            let newlyAchieved = [];
+            Object.keys(achievementData).forEach(key => {
+                const ach = achievementData[key];
+                if (!achieved[key]) {
+                    if ((ach.type === 'score' && finalScore >= ach.target) || 
+                        (ach.type === 'combo' && maxCombo >= ach.target)) {
+                        achieved[key] = true;
+                        coins += ach.reward;
+                        newlyAchieved.push(ach);
+                    }
+                }
+            });
+            return newlyAchieved;
+        }
+
+        function renderAchievements() {
+            const sList = document.getElementById('score-achievements-list');
+            const cList = document.getElementById('combo-achievements-list');
+            sList.innerHTML = ''; cList.innerHTML = '';
+            let cnt = 0;
+            Object.keys(achievementData).forEach(key => {
+                const ach = achievementData[key];
+                if (achieved[key]) cnt++;
+                const html = `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #eee;">
+                    <span>${achieved[key]?'✅':'⏳'} ${ach.name} (${ach.target}${ach.type==='score'?'점':'콤보'})</span>
+                    <span style="color:${achieved[key]?'#4caf50':'#ffc107'};font-weight:bold;">${achieved[key]?'완료':ach.reward+'C'}</span>
+                </div>`;
+                if(ach.type==='score') sList.innerHTML += html; else cList.innerHTML += html;
+            });
+            document.getElementById('achieved-count').textContent = cnt;
+            document.getElementById('total-achievement-count').textContent = totalAchievementCount;
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startGame(difficulty) {
+            currentDifficulty = difficulty;
+            let pool = (difficulty === 'easy') ? easyQuestions : (difficulty === 'normal') ? normalQuestions : hardQuestions;
+            
+            // 문제 중복 방지 로직 (연속 문제 방지 및 풀 확장)
+            currentQuestions = [];
+            
+            if (pool.length >= MAX_QUESTIONS) {
+                // 문제 수가 충분하면(Easy, Normal, New Hard) 전체 풀에서 랜덤으로 15개 선택 (중복 없음)
+                let tempPool = [...pool];
+                shuffleArray(tempPool);
+                currentQuestions = tempPool.slice(0, MAX_QUESTIONS);
+            } else {
+                // 문제 수가 부족할 경우(예비용) 연속되지 않게 랜덤 선택
+                let lastQuestion = null;
+                for (let i = 0; i < MAX_QUESTIONS; i++) {
+                    let available = pool.filter(q => q !== lastQuestion);
+                    if (available.length === 0) available = pool;
+                    const nextQ = available[Math.floor(Math.random() * available.length)];
+                    currentQuestions.push(nextQ);
+                    lastQuestion = nextQ;
+                }
+            }
+            
+            currentQuestionIndex = 0; score = 0; comboCount = 0; gainedCoinsInGame = 0;
+            updateScore(); updateCombo();
+            
+            document.getElementById('difficulty-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('high-score-game').textContent = highScore;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= MAX_QUESTIONS) { gameOver(); return; }
+            currentQuestion = currentQuestions[currentQuestionIndex];
+            
+            document.getElementById('current-question-number').textContent = currentQuestionIndex + 1;
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('options-container').innerHTML = '';
+
+            const qText = document.getElementById('question-text');
+            if (currentDifficulty === 'normal') qText.innerHTML = `다음 문장의 시제를 고르세요: ${currentQuestion.originalQuestion}`;
+            else qText.innerHTML = currentQuestion.question;
+
+            const opts = document.getElementById('options-container');
+            const inpt = document.getElementById('input-container');
+
+            if (currentDifficulty !== 'hard') {
+                opts.classList.remove('hidden'); inpt.classList.add('hidden');
+                
+                let answer = currentQuestion.answer;
+                let wrongs;
+                if (currentDifficulty === 'easy') wrongs = allTenseForms.filter(x => x !== answer);
+                else wrongs = Object.values(tenses).map(t => `${t.name}: ${t.form}`).filter(x => x !== answer);
+                
+                shuffleArray(wrongs);
+                let choices = [answer, ...wrongs.slice(0, 2)];
+                shuffleArray(choices);
+
+                choices.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.textContent = opt;
+                    btn.onclick = () => checkAnswer(opt);
+                    opts.appendChild(btn);
+                });
+            } else {
+                opts.classList.add('hidden'); inpt.classList.remove('hidden');
+                document.getElementById('answer-input').value = '';
+            }
+        }
+
+        function checkAnswer(userAnswer) {
+            let isCorrect = false;
+            const fb = document.getElementById('feedback');
+            
+            if (currentDifficulty === 'hard') {
+                const normUser = userAnswer.toLowerCase().replace(/[\s\.]/g, '');
+                const normAns = currentQuestion.answer.toLowerCase().replace(/[\s\.]/g, '');
+                isCorrect = normUser === normAns;
+            } else {
+                isCorrect = userAnswer === currentQuestion.answer;
+            }
+
+            if (isCorrect) {
+                comboCount++;
+                let bonus = (comboCount > 1) ? (comboCount - 1) * 5 : 0;
+                let total = 10 + bonus;
+                score += total;
+                gainedCoinsInGame += 1;
+                
+                fb.textContent = `✅ 정답! (+${total}점 / +1C)`;
+                fb.className = 'correct';
+                updateScore(); updateCombo();
+                checkAchievements(0, comboCount); // 콤보 업적 실시간 체크
+                setTimeout(() => { currentQuestionIndex++; loadQuestion(); }, 1000);
+            } else {
+                score -= 5;
+                comboCount = 0;
+                updateScore(); updateCombo();
+                fb.className = 'incorrect';
+                
+                if (currentDifficulty === 'easy') fb.textContent = '❌ 다시 해보세요. (-5점)';
+                else if (currentDifficulty === 'normal') {
+                    fb.textContent = '❌ 다시 해보세요. (-5점)';
+                    // 힌트 강조
+                    const esc = currentQuestion.hintWord.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                    const reg = new RegExp(`(${esc})`, 'i');
+                    const withHint = currentQuestion.originalQuestion.replace(reg, `<span style="color:#f44336">$1</span>`);
+                    document.getElementById('question-text').innerHTML = `다음 문장의 시제를 고르세요: ${withHint}`;
+                } else {
+                    fb.textContent = `❌ 힌트: 시제 형태는 '${currentQuestion.form}'입니다. (-5점)`;
+                }
+            }
+        }
+
+        function gameOver() {
+            document.getElementById('game-screen').classList.add('hidden');
+            const gov = document.getElementById('game-over-screen');
+            gov.classList.remove('hidden');
+            document.getElementById('final-score').textContent = score;
+            
+            if (score > highScore) {
+                highScore = score;
+                document.getElementById('new-record-message').classList.remove('hidden');
+            } else {
+                document.getElementById('new-record-message').classList.add('hidden');
+            }
+
+            const newAchs = checkAchievements(score, comboCount);
+            let achCoins = newAchs.reduce((s, a) => s + a.reward, 0);
+            
+            coins += gainedCoinsInGame + achCoins;
+            saveGameState();
+            
+            document.getElementById('gained-coins').textContent = `${gainedCoinsInGame} + ${achCoins}(업적)`;
+            initializeGameState();
+        }
+
+        function updateScore() { document.getElementById('current-score').textContent = score; }
+        function updateCombo() { document.getElementById('combo-display').textContent = comboCount; }
+
+        window.onload = () => {
+            initializeGameState();
+            navigateTo('home-screen');
+        };
+    </script>
+</body>
+</html>
